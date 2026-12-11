@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="sw">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b0a">
+  <link rel="icon" href="data:,">
+  <title>Deriv Pulse — Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080b0a;
+      --panel: #111715;
+      --panel-soft: #0d1210;
+      --line: #222c28;
+      --text: #f0f5f2;
+      --muted: #8a9791;
+      --green: #20d889;
+      --red: #ff6570;
+      --gold: #f4c15a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #030504;
+      color: var(--text);
+      font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    .app {
+      width: min(100%, 940px);
+      min-height: 100vh;
+      margin: auto;
+      padding: 22px 22px 100px;
+      background: var(--bg);
+      border-inline: 1px solid #141a17;
+    }
+    .topbar, .row, .section-head, .ticker-head, .trade-row, .form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .topbar { margin-bottom: 22px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .logo {
+      display: grid; place-items: center; width: 40px; height: 40px;
+      border-radius: 12px; color: #141208; font-weight: 900;
+      background: linear-gradient(140deg, #ffe17c, #d89d27);
+    }
+    h1 { margin: 0; font-size: 17px; }
+    .subtitle { color: var(--muted); font-size: 12px; }
+    .pill, .connection {
+      border: 1px solid var(--line); border-radius: 999px;
+      padding: 8px 12px; background: #121816; font-size: 12px;
+    }
+    .connection { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+    .dot.live { background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .dot.off { background: var(--red); }
+    .notice {
+      padding: 12px 14px; margin-bottom: 16px; border-radius: 13px;
+      border: 1px solid #665122; background: #261e0d; color: #f5d992;
+      font-size: 12px;
+    }
+    .card {
+      padding: 18px; margin-bottom: 16px; border: 1px solid var(--line);
+      border-radius: 18px; background: linear-gradient(160deg, #121816, #0d1210);
+    }
+    .section-head { margin-bottom: 16px; }
+    .section-head h2 { margin: 0; font-size: 14px; }
+    .market-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .market {
+      min-width: 0; padding: 12px; border: 1px solid #202925;
+      border-radius: 13px; background: #0d1210;
+    }
+    .market-symbol { color: var(--muted); font-size: 11px; }
+    .market-price { margin: 5px 0 2px; font-size: 15px; font-weight: 700; }
+    .positive { color: var(--green); }
+    .negative { color: var(--red); }
+    .muted { color: var(--muted); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .stat {
+      padding-top: 13px; border-top: 1px solid #202925;
+    }
+    .stat-label { color: var(--muted); font-size: 11px; }
+    .stat-value { margin-top: 3px; font-weight: 700; }
+    .bot {
+      width: 100%; padding: 16px 18px; margin-bottom: 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      border: 1px solid #246044; border-radius: 18px;
+      background: radial-gradient(circle at 85%, #153b29, #0e1b14 62%);
+      text-align: left; cursor: pointer;
+    }
+    .bot:hover { border-color: var(--green); }
+    .bot.running { box-shadow: 0 0 22px #20d88924; border-color: var(--green); }
+    .bot-label { font-weight: 700; }
+    .bot-sub { color: #a4c6b3; font-size: 12px; }
+    .bot-icon {
+      display: grid; place-items: center; width: 43px; height: 43px;
+      margin-right: 12px; flex: 0 0 auto; border: 1px solid var(--green);
+      border-radius: 50%; color: var(--green); background: #20d88916;
+    }
+    .bot-copy { margin-right: auto; }
+    .badge {
+      padding: 4px 8px; border-radius: 7px; font-size: 10px; font-weight: 700;
+      background: #18221d; color: var(--muted);
+    }
+    .badge.buy { color: var(--green); background: #20d8891c; }
+    .badge.sell { color: var(--red); background: #ff65701c; }
+    .tabs { display: none; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .quick-card { cursor: pointer; }
+    .quick-card h3 { margin: 0 0 4px; font-size: 13px; }
+    .quick-card p { margin: 0; color: var(--muted); font-size: 11px; }
+    canvas {
+      display: block; width: 100%; height: 220px; border: 1px solid var(--line);
+      border-radius: 12px; background: #0a0e0c;
+    }
+    .trade-row { padding: 12px 0; border-bottom: 1px solid #202925; font-size: 12px; }
+    .trade-row:last-child { border-bottom: 0; }
+    .input-row { margin-bottom: 14px; }
+    label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+    input, select {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--line);
+      border-radius: 10px; color: var(--text); background: #101613;
+    }
+    input:focus, select:focus, button:focus-visible {
+      outline: 2px solid #20d889; outline-offset: 2px;
+    }
+    .button {
+      padding: 11px 14px; border: 0; border-radius: 10px;
+      background: var(--green); color: #06160e; font-weight: 750; cursor: pointer;
+    }
+    .button.secondary { border: 1px solid var(--line); background: #17201c; color: var(--text); }
+    .bottom-nav {
+      position: fixed; z-index: 3; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px;
+      width: min(calc(100% - 24px), 580px); padding: 7px;
+      border: 1px solid #29342f; border-radius: 18px;
+      background: #111714ed; backdrop-filter: blur(14px);
+    }
+    .nav-item {
+      padding: 8px 3px; border: 0; border-radius: 11px;
+      color: var(--muted); background: transparent; font-size: 10px; cursor: pointer;
+    }
+    .nav-item span { display: block; margin-bottom: 3px; font-size: 16px; }
+    .nav-item.active { color: var(--green); background: #20d88912; }
+    .disclaimer { margin: 14px 0 2px; color: var(--muted); font-size: 10px; }
+    @media (max-width: 600px) {
+      .app { padding: 14px 14px 100px; }
+      .market-grid { grid-template-columns: repeat(2, 1fr); }
+      .market { padding: 10px; }
+      .card { padding: 15px; }
+      .pill { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">DP</div>
+        <div><h1>Deriv Pulse</h1><div class="subtitle">Dashboard ya soko</div></div>
+      </div>
+      <div class="row">
+        <div class="pill">Salio: <strong id="balance">--</strong></div>
+        <div class="connection"><span id="statusDot" class="dot"></span><span id="connectionStatus">Inaunganisha</span></div>
+      </div>
+    </header>
+
+    <div id="authNotice" class="notice">
+      Hujasaini kwenye akaunti. Unaweza kuona bei za soko bila token; token inahitajika kwa taarifa za akaunti na majaribio ya DEMO.
+    </div>
+
+    <section id="tab-home" class="tab-view active">
+      <section class="card">
+        <div class="section-head">
+          <h2>Bei za soko za moja kwa moja</h2>
+          <span class="muted" id="lastUpdate">Inasubiri data…</span>
+        </div>
+        <div class="market-grid" id="markets"></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Jozi inayochambuliwa</div><div class="stat-value" id="activeSymbol">Volatility 100</div></div>
+          <div class="stat"><div class="stat-label">Faida/hasara ya kipindi</div><div class="stat-value positive" id="sessionPnl">$0.00</div></div>
+        </div>
+      </section>
+
+      <button id="botButton" class="bot" type="button">
+        <span class="bot-icon" id="botIcon">▶</span>
+        <span class="bot-copy"><span class="bot-label" id="botTitle">Washa strategy ya DEMO</span><br><span class="bot-sub" id="botSub">Inahitaji akaunti ya virtual (DEMO)</span></span>
+        <span class="badge" id="engineState">IMESIMAMA</span>
+      </button>
+
+      <div class="quick-grid">
+        <button class="card quick-card" type="button" data-tab="signals"><h3>🧠 Uchambuzi wa soko</h3><p id="mood">Inasubiri data za kutosha…</p></button>
+        <button class="card quick-card" type="button" data-tab="history"><h3>↻ Historia ya majaribio</h3><p><span id="tradeCount">0</span> mikataba imefungwa</p></button>
+      </div>
+      <p class="disclaimer">Viashiria vya EMA/RSI ni vya taarifa tu, si ushauri wa kifedha wala hakikisho la faida. Bot imezuiwa kwenye akaunti halisi.</p>
+    </section>
+
+    <section id="tab-signals" class="tab-view">
+      <div class="card"><div class="section-head"><h2>Uchambuzi — EMA 5/15 na RSI 14</h2><span class="badge" id="signalBadge">SUBIRI</span></div><div id="signalDetails" class="muted">Inasubiri data za bei kutoka Deriv…</div></div>
+    </section>
+
+    <section id="tab-chart" class="tab-view">
+      <div class="card">
+        <div class="section-head"><h2 id="chartTitle">Chati ya Volatility 100</h2><strong id="chartPrice">--</strong></div>
+        <canvas id="chart" width="800" height="360" aria-label="Chati ya bei"></canvas>
+      </div>
+    </section>
+
+    <section id="tab-history" class="tab-view">
+      <div class="card"><div class="section-head"><h2>Historia ya mikataba</h2></div><div id="tradeHistory" class="muted">Hakuna mikataba iliyofungwa bado.</div></div>
+    </section>
+
+    <section id="tab-settings" class="tab-view">
+      <div class="card">
+        <div class="section-head"><h2>Mipangilio na muunganisho</h2></div>
+        <div class="notice">Tumia token yenye ruhusa ndogo inayohitajika. Token inatumwa moja kwa moja kwa Deriv na haijahifadhiwa na tovuti hii. Tumia akaunti ya DEMO pekee.</div>
+        <div class="input-row"><label for="token">Deriv API Token</label><input id="token" type="password" autocomplete="off" placeholder="Bandika token yako ya DEMO"></div>
+        <div class="input-row"><label for="appId">App ID</label><input id="appId" type="number" value="1089" min="1"></div>
+        <div class="input-row"><label for="symbol">Soko</label>
+          <select id="symbol">
+            <option value="R_100">Volatility 100 (R_100)</option>
+            <option value="frxEURUSD">EUR/USD</option>
+            <option value="frxGBPUSD">GBP/USD</option>
+            <option value="frxXAUUSD">Gold (XAU/USD)</option>
+            <option value="cryBTCUSD">Bitcoin/USD</option>
+          </select>
+        </div>
+        <div class="input-row"><label for="stake">Stake ya majaribio ($)</label><input id="stake" type="number" value="1" min="1" step="1"></div>
+        <div class="form-actions"><button id="connectButton" class="button" type="button">Unganisha akaunti</button><button id="disconnectButton" class="button secondary" type="button">Tenganisha</button></div>
+        <p class="disclaimer">Dashboard hii ni ukurasa wa browser tu. Usiweke token kwenye kifaa cha pamoja. Hakikisha umeelewa masharti na hatari za Deriv kabla ya kutumia akaunti.</p>
+      </div>
+    </section>
+
+    <nav class="bottom-nav" aria-label="Urambazaji mkuu">
+      <button class="nav-item active" type="button" data-tab="home"><span>⌂</span>Nyumbani</button>
+      <button class="nav-item" type="button" data-tab="signals"><span>▥</span>Signals</button>
+      <button class="nav-item" type="button" data-tab="chart"><span>⌁</span>Chati</button>
+      <button class="nav-item" type="button" data-tab="history"><span>↻</span>Historia</button>
+      <button class="nav-item" type="button" data-tab="settings"><span>⚙</span>Mipangilio</button>
+    </nav>
+  </main>
+
+  <script>
+    const watchlist = [
+      { symbol: 'R_100', label: 'Volatility 100', decimals: 2 },
+      { symbol: 'cryBTCUSD', label: 'Bitcoin/USD', decimals: 2 },
+      { symbol: 'frxXAUUSD', label: 'Gold/USD', decimals: 2 },
+      { symbol: 'frxEURUSD', label: 'EUR/USD', decimals: 5 }
+    ];
+    const prices = new Map();
+    let socket;
+    let authorized = false;
+    let virtualAccount = false;
+    let botRunning = false;
+    let hasOpenContract = false;
+    let currency = 'USD';
+    let history = [];
+    let pnl = 0;
+    let trades = [];
+    let pingTimer;
+
+    const $ = (id) => document.getElementById(id);
+    const send = (payload) => {
+      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(payload));
+    };
+    const setStatus = (text, state = '') => {
+      $('connectionStatus').textContent = text;
+      $('statusDot').className = `dot ${state}`;
+    };
+
+    function connect() {
+      const appId = $('appId').value.trim();
+      if (!/^\d+$/.test(appId)) {
+        alert('Weka App ID halali.');
+        return;
+      }
+      if (socket) socket.close();
+      clearInterval(pingTimer);
+      authorized = false;
+      virtualAccount = false;
+      botRunning = false;
+      hasOpenContract = false;
+      setBotState();
+      setStatus('Inaunganisha');
+      socket = new WebSocket(`wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(appId)}`);
+
+      socket.addEventListener('open', () => {
+        setStatus('Live', 'live');
+        watchlist.forEach(item => send({ ticks: item.symbol, subscribe: 1 }));
+        loadHistory();
+        const token = $('token').value.trim();
+        if (token) send({ authorize: token });
+        pingTimer = setInterval(() => send({ ping: 1 }), 30000);
+      });
+
+      socket.addEventListener('message', event => {
+        let data;
+        try { data = JSON.parse(event.data); }
+        catch { setStatus('Jibu lisilotarajiwa', 'off'); return; }
+        if (data.error) {
+          setStatus(data.error.message || 'Hitilafu ya Deriv', 'off');
+          if (data.msg_type === 'proposal' || data.msg_type === 'buy') hasOpenContract = false;
+          if (data.msg_type === 'authorize') {
+            authorized = false;
+            $('authNotice').hidden = false;
+          }
+          return;
+        }
+        if (data.msg_type === 'authorize') {
+          authorized = true;
+          virtualAccount = Boolean(data.authorize.is_virtual);
+          currency = data.authorize.currency || 'USD';
+          $('balance').textContent = `${Number(data.authorize.balance).toFixed(2)} ${currency}`;
+          $('authNotice').hidden = true;
+          send({ balance: 1, subscribe: 1 });
+          if (!virtualAccount) {
+            setStatus('Akaunti halisi — bot imefungwa', 'off');
+            stopBot();
+          }
+        }
+        if (data.msg_type === 'balance') {
+          $('balance').textContent = `${Number(data.balance.balance).toFixed(2)} ${data.balance.currency}`;
+        }
+        if (data.msg_type === 'history' && data.history?.prices) {
+          history = data.history.prices.map(Number).filter(Number.isFinite).slice(-100);
+          renderAnalysis();
+          drawChart();
+        }
+        if (data.msg_type === 'tick') {
+          const tick = data.tick;
+          const quote = Number(tick.quote);
+          if (!Number.isFinite(quote)) return;
+          prices.set(tick.symbol, quote);
+          renderMarkets();
+          if (tick.symbol === $('symbol').value) {
+            history.push(quote);
+            if (history.length > 100) history.shift();
+            $('chartPrice').textContent = quote.toFixed(priceDecimals(tick.symbol));
+            $('lastUpdate').textContent = `Imesasishwa ${new Date().toLocaleTimeString()}`;
+            drawChart();
+            const signal = renderAnalysis();
+            if (botRunning && authorized && virtualAccount && !hasOpenContract && ['BUY', 'SELL'].includes(signal)) {
+              placeDemoTrade(signal, tick.symbol);
+            }
+          }
+        }
+        if (data.msg_type === 'proposal' && data.echo_req?.passthrough?.action === 'demo_buy') {
+          send({ buy: data.proposal.id, price: data.proposal.ask_price });
+        }
+        if (data.msg_type === 'buy') {
+          send({ proposal_open_contract: 1, contract_id: data.buy.contract_id, subscribe: 1 });
+        }
+        if (data.msg_type === 'proposal_open_contract' && data.proposal_open_contract?.is_sold) {
+          const contract = data.proposal_open_contract;
+          const profit = Number(contract.profit) || 0;
+          pnl += profit;
+          hasOpenContract = false;
+          trades.unshift({ type: contract.contract_type, symbol: contract.underlying, profit, time: new Date().toLocaleTimeString() });
+          updateHistory();
+          $('sessionPnl').textContent = `${pnl < 0 ? '-' : '+'}${currency} ${Math.abs(pnl).toFixed(2)}`;
+          $('sessionPnl').className = `stat-value ${pnl < 0 ? 'negative' : 'positive'}`;
+          if (data.subscription?.id) send({ forget: data.subscription.id });
+        }
+      });
+      socket.addEventListener('close', () => {
+        clearInterval(pingTimer);
+        authorized = false;
+        virtualAccount = false;
+        stopBot();
+        setStatus('Imetenganishwa', 'off');
+      });
+      socket.addEventListener('error', () => setStatus('Muunganisho umeshindwa', 'off'));
+    }
+
+    function priceDecimals(symbol) {
+      return watchlist.find(item => item.symbol === symbol)?.decimals || 2;
+    }
+    function loadHistory() {
+      const symbol = $('symbol').value;
+      history = [];
+      $('activeSymbol').textContent = $('symbol').selectedOptions[0].textContent;
+      $('chartTitle').textContent = `Chati ya ${$('symbol').selectedOptions[0].textContent}`;
+      send({ ticks_history: symbol, adjust_start_time: 1, count: 60, end: 'latest', style: 'ticks' });
+    }
+    function ema(values, period) {
+      if (values.length < period) return null;
+      const alpha = 2 / (period + 1);
+      return values.slice(1).reduce((value, price) => price * alpha + value * (1 - alpha), values[0]);
+    }
+    function rsi(values, period = 14) {
+      if (values.length <= period) return 50;
+      let gains = 0, losses = 0;
+      for (let i = values.length - period; i < values.length; i++) {
+        const diff = values[i] - values[i - 1];
+        if (diff > 0) gains += diff;
+        else losses -= diff;
+      }
+      if (!losses) return gains ? 100 : 50;
+      return 100 - 100 / (1 + gains / losses);
+    }
+    function renderAnalysis() {
+      if (history.length < 25) return 'WAIT';
+      const fast = ema(history.slice(-15), 5);
+      const slow = ema(history.slice(-25), 15);
+      const strength = rsi(history, 14);
+      let signal = 'HOLD';
+      if (fast > slow && strength > 45 && strength < 68) signal = 'BUY';
+      if (fast < slow && strength > 32 && strength < 55) signal = 'SELL';
+      const sym = $('symbol').value;
+      $('mood').textContent = `${sym}: ${signal} · RSI ${strength.toFixed(1)}`;
+      $('signalBadge').textContent = signal === 'WAIT' ? 'SUBIRI' : signal;
+      $('signalBadge').className = `badge ${signal === 'BUY' ? 'buy' : signal === 'SELL' ? 'sell' : ''}`;
+      $('signalDetails').innerHTML = `
+        <div class="trade-row"><span>Jozi</span><strong>${sym}</strong></div>
+        <div class="trade-row"><span>EMA 5 / EMA 15</span><strong>${fast > slow ? 'Bullish' : 'Bearish'}</strong></div>
+        <div class="trade-row"><span>RSI 14</span><strong>${strength.toFixed(2)}</strong></div>
+        <div class="trade-row"><span>Signal</span><strong class="${signal === 'BUY' ? 'positive' : signal === 'SELL' ? 'negative' : ''}">${signal}</strong></div>`;
+      return signal;
+    }
+    function renderMarkets() {
+      $('markets').innerHTML = watchlist.map(item => {
+        const price = prices.get(item.symbol);
+        return `<div class="market"><div class="market-symbol">${item.label}</div><div class="market-price">${price == null ? '--' : price.toFixed(item.decimals)}</div><div class="muted" style="font-size:10px">${price == null ? 'Inasubiri tick' : 'Bei ya sasa'}</div></div>`;
+      }).join('');
+    }
+    function drawChart() {
+      const canvas = $('chart');
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width, height = canvas.height;
+      ctx.clearRect(0, 0, width, height);
+      if (history.length < 2) return;
+      const min = Math.min(...history), max = Math.max(...history);
+      const range = max - min || 0.0001;
+      ctx.strokeStyle = '#20d889';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      history.forEach((value, index) => {
+        const x = 14 + index / (history.length - 1) * (width - 28);
+        const y = height - 14 - (value - min) / range * (height - 28);
+        if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    function placeDemoTrade(direction, symbol) {
+      if (!virtualAccount || !authorized || hasOpenContract) return;
+      const stake = Number($('stake').value);
+      if (!Number.isFinite(stake) || stake < 1) {
+        stopBot();
+        alert('Stake lazima iwe angalau 1.');
+        return;
+      }
+      hasOpenContract = true;
+      send({
+        proposal: 1, amount: stake, basis: 'stake', currency, symbol,
+        contract_type: direction === 'BUY' ? 'CALL' : 'PUT',
+        duration: symbol.startsWith('frx') ? 15 : 5,
+        duration_unit: symbol.startsWith('frx') ? 'm' : 't',
+        passthrough: { action: 'demo_buy' }
+      });
+    }
+    function setBotState() {
+      $('botButton').classList.toggle('running', botRunning);
+      $('botIcon').textContent = botRunning ? 'Ⅱ' : '▶';
+      $('botTitle').textContent = botRunning ? 'Strategy ya DEMO inaendelea' : 'Washa strategy ya DEMO';
+      $('botSub').textContent = botRunning ? 'Inasubiri ishara ya kuingia' : 'Inahitaji akaunti ya virtual (DEMO)';
+      $('engineState').textContent = botRunning ? 'INAENDELEA' : 'IMESIMAMA';
+      $('engineState').className = `badge ${botRunning ? 'buy' : ''}`;
+    }
+    function stopBot() { botRunning = false; setBotState(); }
+    function toggleBot() {
+      if (!authorized) {
+        alert('Unganisha akaunti ya Deriv DEMO kwanza kwenye Mipangilio.');
+        switchTab('settings');
+        return;
+      }
+      if (!virtualAccount) {
+        alert('Bot hii imefungwa kwenye akaunti halisi. Tumia akaunti ya DEMO.');
+        return;
+      }
+      botRunning = !botRunning;
+      setBotState();
+    }
+    function updateHistory() {
+      $('tradeCount').textContent = trades.length;
+      $('tradeHistory').innerHTML = trades.length ? trades.slice(0, 20).map(trade =>
+        `<div class="trade-row"><div><strong>${trade.type}</strong> · ${trade.symbol}<div class="muted">${trade.time}</div></div><strong class="${trade.profit < 0 ? 'negative' : 'positive'}">${trade.profit < 0 ? '-' : '+'}${currency} ${Math.abs(trade.profit).toFixed(2)}</strong></div>`
+      ).join('') : 'Hakuna mikataba iliyofungwa bado.';
+    }
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-view').forEach(view => view.classList.toggle('active', view.id === `tab-${tab}`));
+      document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.tab === tab));
+      if (tab === 'chart') drawChart();
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => switchTab(button.dataset.tab)));
+    $('botButton').addEventListener('click', toggleBot);
+    $('connectButton').addEventListener('click', connect);
+    $('disconnectButton').addEventListener('click', () => {
+      stopBot();
+      if (socket) socket.close();
+      authorized = false;
+      virtualAccount = false;
+      $('balance').textContent = '--';
+      $('authNotice').hidden = false;
+    });
+    $('symbol').addEventListener('change', loadHistory);
+
+    renderMarkets();
+    connect();
+  </script>
+</body>
+</html>
